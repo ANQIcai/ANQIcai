@@ -1,0 +1,40 @@
+name: profile sky and cats
+
+on:
+  schedule:
+    - cron: "5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-sky
+  cancel-in-progress: false
+
+jobs:
+  swap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: selftest
+        run: python .github/scripts/selftest.py
+      - id: pick
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_LOGIN: ANQIcai
+        run: python .github/scripts/update_readme.py
+      - name: commit if README changed
+        run: |
+          if git diff --quiet -- README.md; then
+            echo "README unchanged; nothing to commit"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git commit -m "sky: ${{ steps.pick.outputs.sky }}, cats: ${{ steps.pick.outputs.cats }}"
+          git push
